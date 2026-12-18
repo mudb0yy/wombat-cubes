@@ -1,0 +1,42 @@
+[
+  {
+    "label": "premise / 'cubes?'",
+    "at": 2.84,
+    "word": "cubes?"
+  },
+  {
+    "label": "gut reveal / 'Basically'",
+    "at": 3.86,
+    "word": "Basically,"
+  },
+  {
+    "label": "stiff / 'stiffer'",
+    "at": 10.52,
+    "word": "stiffer"
+  },
+  {
+    "label": "squeeze / 'squeeze'",
+    "at": 12.58,
+    "word": "squeeze"
+  },
+  {
+    "label": "uneven / 'uneven'",
+    "at": 14.58,
+    "word": "uneven"
+  },
+  {
+    "label": "corners / 'develops'",
+    "at": 16.1,
+    "word": "develops"
+  },
+  {
+    "label": "out / 'comes out'",
+    "at": 18.64,
+    "word": "comes"
+  },
+  {
+    "label": "cube payoff / 'cube.'",
+    "at": 20.32,
+    "word": "cube."
+  }
+]

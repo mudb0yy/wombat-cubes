@@ -8,7 +8,7 @@ import {
   useVideoConfig,
   interpolate,
 } from 'remotion';
-import { BEATS, SFX_CUES, wombatLayers } from './sprites';
+import { BEATS, BEAT_ARTWORK, SFX_CUES, wombatLayers } from './sprites';
 
 /* ------------------------------------------------------------------ */
 /* 2.5D multiplane camera                                              */
@@ -68,13 +68,15 @@ const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 type CamKey = { t: number; z: number; y: number; blur: number };
 
 const CAM_KEYS: CamKey[] = [
-  { t: 0.0, z: 3200, y: -1400, blur: 2.6 }, // wide establishing shot
-  { t: 3.52, z: 2000, y: -700, blur: 1.8 }, // push toward the gut
-  { t: 6.96, z: 1400, y: -250, blur: 0.8 }, // close on the colon
-  { t: 9.92, z: 1500, y: -350, blur: 1.0 }, // squeeze moment
-  { t: 12.58, z: 1900, y: -800, blur: 1.6 }, // corners forming, ease back
-  { t: 15.41, z: 2600, y: -1200, blur: 2.2 }, // the exit
-  { t: 17.75, z: 3200, y: -1400, blur: 2.6 }, // back to the premise (loop)
+  { t: 0.0, z: 3200, y: -1400, blur: 2.6 }, //   wide establishing shot
+  { t: 2.84, z: 2400, y: -900, blur: 2.0 }, //   "poop cubes?" - settle in
+  { t: 3.86, z: 1900, y: -650, blur: 1.5 }, //   "Basically" - push toward the gut
+  { t: 10.52, z: 1350, y: -220, blur: 0.7 }, //  "stiffer" - close on the colon
+  { t: 12.58, z: 1450, y: -320, blur: 0.9 }, //  "squeeze" - hold close
+  { t: 14.58, z: 1750, y: -650, blur: 1.4 }, //  "uneven sections" - ease back
+  { t: 16.1, z: 2100, y: -950, blur: 1.8 }, //  "develops corners"
+  { t: 18.64, z: 2700, y: -1250, blur: 2.2 }, // "it comes out"
+  { t: 20.32, z: 3200, y: -1400, blur: 2.6 }, // "already a cube" - back to premise (loop)
 ];
 
 const cameraAt = (t: number): Cam & { blur: number } => {
@@ -218,11 +220,11 @@ const Cube: React.FC<{ size: number }> = ({ size }) => {
   const { fps } = useVideoConfig();
   const t = frame / fps;
 
-  // It tumbles as it drops, then lands and settles with a squash.
-  const fall = clamp01((t - 15.41) / 1.4);
+  // It tumbles as it drops on "it comes out", then lands and settles.
+  const fall = clamp01((t - 18.64) / 1.5);
   const y = 980 - easeOutCubic(fall) * 520;
   const rot = fall < 1 ? (1 - fall) * 18 : 0;
-  const squash = t > 17.6 ? interpolate(t, [17.6, 17.75, 18.05], [1, 0.86, 1], {
+  const squash = t > 20.1 ? interpolate(t, [20.1, 20.32, 20.62], [1, 0.86, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   }) : 1;
@@ -296,7 +298,10 @@ export const WombatShort: React.FC = () => {
   for (let i = 0; i < BEATS.length; i++) {
     if (t >= BEATS[i].at) activeIndex = i;
   }
-  const active = wombatLayers[Math.min(activeIndex, wombatLayers.length - 1)];
+  // Map the beat to the artwork that should be on screen for it.
+  const artIndex = BEAT_ARTWORK[activeIndex] ?? 'hero';
+  const active =
+    wombatLayers.find((l) => l.name === artIndex) ?? wombatLayers[0];
   const beatStart = BEATS[Math.min(activeIndex, BEATS.length - 1)].at;
   const age = t - beatStart;
   const justSwapped = age < 0.35;
@@ -397,15 +402,15 @@ export const WombatShort: React.FC = () => {
       </AbsoluteFill>
 
       {/* Land puff when the cube drops */}
-      <LandPuff at={17.9} />
+      <LandPuff at={20.15} />
 
       {/* The cube: drawn in code, drops into frame on "it's already a cube" */}
-      {t >= 15.41 && <Cube size={420} />}
+      {t >= 18.64 && <Cube size={420} />}
 
       {/* ---- Audio layers ---- */}
       {/* Voice: 0 dB, placed at 0.1s */}
-      <Sequence from={Math.round(0.1 * fps)} layout="none">
-        <Audio src={staticFile('wombat-cubes/vo/take1.mp3')} volume={1} />
+      <Sequence from={0} layout="none">
+        <Audio src={staticFile('wombat-cubes/vo/take2.mp3')} volume={1} />
       </Sequence>
 
       {/* SFX cues, quiet under the voice */}

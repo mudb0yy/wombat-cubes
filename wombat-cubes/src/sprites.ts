@@ -68,39 +68,67 @@ export const wombatLayers = [
 ];
 
 /**
- * Beat sheet — times (seconds) taken from the ElevenLabs word timings in
- * images/wombat-cubes/scripts/words.json so every visual lands on its word.
- *
- *  0.00  "so why does a wombat poop cubes"   -> premise (frame 0)
- *  3.52  "the answer is inside its gut"      -> x-ray reveal
- *  6.96  "parts of its colon are stiffer"     -> stiff segment
- *  9.92  "muscles squeeze the drying stool"  -> squeeze
- * 12.58  "it gets corners"                   -> corners form
- * 15.41  "by the time it comes out"          -> exit
- * 17.75  "it's already a cube"               -> payoff (loops to frame 0)
+ * Which artwork is on screen during each beat.
+ * Index -> artwork:
+ *   0 hero              premise (frame 0)
+ *   1 shrug             "poop cubes?" - gestures at the cube
+ *   2 x-ray colon       "Basically, the answer is inside its gut"
+ *   3 colon squeeze     "are stiffer than others" / "muscles squeeze"
+ *   4 cornered stool    "these uneven sections" / "it develops corners"
+ *   5 final cube        "it comes out" / "it's already a cube"
  */
-export const BEATS = [
-  { at: 0.0, index: 0 },
-  { at: 3.52, index: 1 },
-  { at: 6.96, index: 2 },
-  { at: 9.92, index: 3 },
-  { at: 12.58, index: 4 },
-  { at: 15.41, index: 5 },
+export const BEAT_ARTWORK = [
+  'hero',
+  'shrug',
+  'pointing',
+  'colonSqueeze',
+  'corneredStool',
+  'finalCube',
 ];
 
-/** Voice length (seconds) — 18.96s per words.json */
-export const VOICE_DURATION = 18.96;
+/**
+ * Beat sheet — times (seconds) taken from the REAL word timings measured
+ * off the rendered voiceover (images/wombat-cubes/scripts/words_take2.json,
+ * faster-whisper word timestamps). Every visual lands on its spoken word.
+ *
+ *  0.00  "So, why does a bare-nosed wombat..." -> premise (frame 0)
+ *  2.84  "poop cubes?"                        -> cube premise lands
+ *  3.86  "Basically, the answer is inside..."  -> x-ray reveal
+ * 10.52  "are stiffer than others"            -> stiff segment
+ * 12.58  "muscles squeeze"                    -> squeeze
+ * 14.58  "these uneven sections"              -> uneven sections
+ * 16.10  "it develops corners"                -> corners form
+ * 18.64  "it comes out"                       -> exit
+ * 20.32  "it's already a cube"                -> payoff (loops to frame 0)
+ */
+export const BEATS = [
+  { at: 0.0, index: 0 }, //   premise
+  { at: 2.84, index: 1 }, //  "poop cubes?"      -> shrug at the cube
+  { at: 3.86, index: 2 }, //  "Basically..."     -> x-ray reveal
+  { at: 10.52, index: 3 }, // "stiffer"          -> stiff colon
+  { at: 12.58, index: 4 }, // "squeeze"          -> squeeze / stool
+  { at: 16.1, index: 5 }, //  "develops corners" -> the cube forms
+  { at: 18.64, index: 5 }, // "it comes out"     -> cube exits
+  { at: 20.32, index: 5 }, // "already a cube"   -> payoff
+];
+
+/** Voice length (seconds) — measured off the rendered MP3 (21.075s). */
+export const VOICE_DURATION = 21.075;
 
 /** Tail after the last word so the last frame can loop back to frame 0. */
-export const TAIL = 0.9;
+export const TAIL = 1.1;
 
 /** Total composition length in seconds. */
 export const DURATION_SECONDS = VOICE_DURATION + TAIL;
 
 /** Sound effect cues: file, start time (s), dB. */
 export const SFX_CUES = [
-  { f: 'thoughtful_pop.wav', at: 3.52, db: -16 }, // the "reveal" pop
-  { f: 'thoughtful_pop.wav', at: 9.92, db: -15 }, // the "squeeze" pop
-  { f: 'thoughtful_pop.wav', at: 12.58, db: -15 }, // the "corners" pop
-  { f: 'thoughtful_pop.wav', at: 15.41, db: -14 }, // the "out" pop
+  { f: 'thoughtful_pop.wav', at: 2.84, db: -16 }, // "poop cubes?" — the cube pops
+  { f: 'thoughtful_pop.wav', at: 3.86, db: -16 }, // "Basically" — the reveal pop
+  { f: 'thoughtful_pop.wav', at: 10.52, db: -15 }, // "stiffer" — the stiff ring
+  { f: 'thoughtful_pop.wav', at: 12.58, db: -15 }, // "squeeze" — the press
+  { f: 'thoughtful_pop.wav', at: 14.58, db: -16 }, // "uneven sections"
+  { f: 'thoughtful_pop.wav', at: 16.1, db: -14 }, // "develops corners" — the snap
+  { f: 'thoughtful_pop.wav', at: 18.64, db: -13 }, // "comes out" — the release
+  { f: 'thoughtful_pop.wav', at: 20.32, db: -12 }, // "already a cube" — the payoff
 ];
