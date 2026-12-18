@@ -1,0 +1,36 @@
+{
+  "name": "wombat-cubes",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "studio": "remotion studio src/index.tsx",
+    "render:4k": "remotion render src/index.tsx WombatShort out/wombat-final-4K.mp4 --scale=2 --gl=angle --image-format=png --crf=16 --pixel-format=yuv420p",
+    "render:preview": "remotion render src/index.tsx WombatShort out/wombat-preview.mp4 --gl=angle --crf=23 --pixel-format=yuv420p",
+    "compositions": "remotion compositions src/index.tsx",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.29.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.29.0",
+  "type": "module",
+  "dependencies": {
+    "@remotion/cli": "4.0.270",
+    "@remotion/player": "4.0.270",
+    "@remotion/renderer": "4.0.270",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "4.0.270",
+    "typescript": "5.7.3"
+  }
+}

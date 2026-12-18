@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+
+# Remotion build artifacts
+wombat-cubes/build/
+wombat-cubes/out/
+wombat-cubes/.remotion/
+wombat-cubes/.cache/
+
+# Keep the rendered artifacts out of git but keep sources
+*.log

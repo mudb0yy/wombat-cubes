@@ -1,0 +1,94 @@
+name: Render Wombat Short (4K)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'wombat-cubes/**'
+      - '.github/workflows/render-wombat.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: render-wombat
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Render 4K vertical MP4
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+          run_install: false
+
+      - name: Install dependencies
+        working-directory: wombat-cubes
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chrome Headless Shell
+        working-directory: wombat-cubes
+        run: npx remotion browser ensure
+
+      - name: Verify composition
+        working-directory: wombat-cubes
+        run: npx remotion compositions src/index.tsx
+
+      - name: Render 4K vertical (2160x3840 @ 60fps)
+        working-directory: wombat-cubes
+        run: >
+          npx remotion render src/index.tsx WombatShort out/wombat-final-4K.mp4
+          --scale=2
+          --gl=angle
+          --image-format=png
+          --crf=16
+          --pixel-format=yuv420p
+          --concurrency=2
+          --timeout=1200000
+          --log=verbose
+
+      - name: Render preview (1080x1920, fast)
+        working-directory: wombat-cubes
+        run: >
+          npx remotion render src/index.tsx WombatShort out/wombat-preview.mp4
+          --gl=angle
+          --crf=23
+          --pixel-format=yuv420p
+          --concurrency=2
+          --timeout=1200000
+
+      - name: Verify output file
+        working-directory: wombat-cubes
+        run: |
+          ls -lh out/
+          test -f out/wombat-final-4K.mp4
+          echo "--- ffprobe ---"
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,duration \
+            -of default=noprint_wrappers=1 out/wombat-final-4K.mp4 || true
+
+      - name: Upload 4K MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: wombat-final-4K
+          path: wombat-cubes/out/wombat-final-4K.mp4
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload preview MP4 (1080p)
+        uses: actions/upload-artifact@v4
+        with:
+          name: wombat-preview-1080p
+          path: wombat-cubes/out/wombat-preview.mp4
+          retention-days: 30
+          if-no-files-found: ignore
