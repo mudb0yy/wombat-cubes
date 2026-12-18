@@ -78,6 +78,22 @@ def match_score(frame, template):
     return best
 
 
+def colourfulness(frame):
+    """How many distinct saturated colours the frame contains.
+
+    The code-drawn background (sky gradient + flat tan bands + the salmon
+    colon shape) is a handful of colours. The AI artwork is a detailed
+    illustration with hundreds of distinct tones. This separates "the
+    artwork is on screen" from "something is on screen".
+    """
+    h, w = frame.shape[:2]
+    small = frame[::4, ::4].reshape(-1, 3).astype(np.uint8)
+    # Quantise to 12 levels per channel and count unique colours.
+    q = (small // 22).astype(np.int32)
+    keys = q[:, 0] * 4096 + q[:, 1] * 64 + q[:, 2]
+    return len(np.unique(keys))
+
+
 print(f"Verifying artwork in {MP4}\n")
 print(f"{'time':>6}  {'artwork':<32} {'match':>7}  {'detail':>7}  verdict")
 print("-" * 76)
@@ -92,16 +108,18 @@ for t, art in BEATS:
 
     # "detail" = how much the frame deviates from a flat colour (non-background)
     detail = float(frame.std())
+    colours = colourfulness(frame)
     sig = art_signature(f"{RAW}/{art}")
     score = match_score(frame, sig) if sig is not None else -1.0
 
     ok_art = score > 0.30
     ok_detail = detail > 12.0
-    verdict = "OK" if (ok_art and ok_detail) else (
-        "NO ARTWORK" if not ok_art else "FLAT/BLANK")
+    ok_colours = colours > 120
+    verdict = "OK" if (ok_art and ok_detail and ok_colours) else (
+        "NO ARTWORK" if not (ok_art and ok_colours) else "FLAT/BLANK")
 
-    print(f"{t:>6.2f}  {art:<32} {score:>7.3f}  {detail:>7.1f}  {verdict}")
-    if not (ok_art and ok_detail):
+    print(f"{t:>6.2f}  {art:<32} {score:>7.3f}  {detail:>7.1f}  {colours:>5}c  {verdict}")
+    if not (ok_art and ok_detail and ok_colours):
         failures.append((t, art, verdict))
 
 print()

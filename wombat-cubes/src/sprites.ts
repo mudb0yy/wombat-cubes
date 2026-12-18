@@ -6,6 +6,9 @@ export const hero = {
   src: staticFile('frame0_wombat_with_cube.png'),
   naturalWidth: 2352,
   naturalHeight: 3520,
+  // Bounding box of the VISIBLE (opaque) artwork, so the on-screen size can
+  // be normalised across files that carry different amounts of padding.
+  visible: { x: 160, y: 812, w: 2022, h: 1951 },
   headRadius: 150,
   depth: 1000,
 };
@@ -15,6 +18,7 @@ export const shrug = {
   src: staticFile('beat1_wombat_shrug.png'),
   naturalWidth: 832,
   naturalHeight: 1248,
+  visible: { x: 52, y: 199, w: 730, h: 813 },
   headRadius: 150,
   depth: 1000,
 };
@@ -24,6 +28,7 @@ export const pointing = {
   src: staticFile('beat2_xray_colon.png'),
   naturalWidth: 912,
   naturalHeight: 1152,
+  visible: { x: 16, y: 10, w: 880, h: 1141 },
   headRadius: 150,
   depth: 1000,
 };
@@ -33,6 +38,7 @@ export const colonSqueeze = {
   src: staticFile('beat3_colon_squeeze.png'),
   naturalWidth: 1024,
   naturalHeight: 1024,
+  visible: { x: 0, y: 244, w: 1023, h: 504 },
   headRadius: 150,
   depth: 1000,
 };
@@ -42,6 +48,7 @@ export const corneredStool = {
   src: staticFile('beat5_final_cube.png'),
   naturalWidth: 832,
   naturalHeight: 1248,
+  visible: { x: 42, y: 219, w: 773, h: 793 },
   headRadius: 150,
   depth: 1000,
 };
@@ -51,6 +58,7 @@ export const finalCube = {
   src: staticFile('beat5_final_cube.png'),
   naturalWidth: 832,
   naturalHeight: 1248,
+  visible: { x: 42, y: 219, w: 773, h: 793 },
   headRadius: 150,
   depth: 1000,
 };

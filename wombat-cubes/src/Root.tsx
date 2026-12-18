@@ -36,16 +36,30 @@ const Layer: React.FC<{
   if (d < minDepth) return null;
 
   const k = F / d;
-  const tx = centerX - cam.x * k;
-  const ty = centerY - cam.y * k;
+  // Camera pan in WORLD units, converted to screen pixels by dividing by k,
+  // so a pan of 100 world units reads the same at every depth.
+  const tx = centerX - cam.x / k;
+  const ty = centerY - cam.y / k;
 
   return (
     <AbsoluteFill style={{ filter: blur ? `blur(${blur}px)` : undefined }}>
       <div
         style={{
           position: 'absolute',
+          // The wrapper MUST have explicit size, otherwise an absolutely
+          // positioned div collapses to 0x0 and every child inside it
+          // (which is positioned against this box) disappears.
+          left: 0,
+          top: 0,
+          width: '100%',
+          height: '100%',
           transformOrigin: `${centerX}px ${centerY}px`,
-          transform: `translate(${tx}px, ${ty}px) scale(${k})`,
+          transform: `translate(${tx}px, ${ty}px)`,
+          // Expose the perspective scale so each child can scale itself
+          // around its own anchor point (feet for the character, its own
+          // centre for props) instead of the whole world box being scaled.
+          // Scaling the world box would drag the ground line off screen.
+          ['--k' as string]: k,
         }}
       >
         {children}
@@ -79,17 +93,22 @@ type CamKey = { t: number; z: number; y: number; blur: number };
  *   character  z = 1000
  *   set piece  z = 2600
  * Camera z therefore runs 0 .. 650.
+ *
+ * cam.y is a WORLD-space pan: the layer is shifted by cam.y / k pixels.
+ * Negative values frame the upper part of the character, positive values
+ * frame the ground. Keep it small (a few hundred world units) or the
+ * subject leaves the frame.
  */
 const CAM_KEYS: CamKey[] = [
-  { t: 0.0, z: 150, y: -1100, blur: 2.6 }, //   wide establishing shot
-  { t: 2.84, z: 260, y: -700, blur: 2.0 }, //   "poop cubes?" - settle in
-  { t: 3.86, z: 380, y: -450, blur: 1.4 }, //   "Basically" - push toward the gut
-  { t: 10.52, z: 540, y: -140, blur: 0.7 }, //  "stiffer" - close on the colon
-  { t: 12.58, z: 500, y: -200, blur: 0.9 }, //  "squeeze" - hold close
-  { t: 14.58, z: 360, y: -430, blur: 1.3 }, //  "uneven sections" - ease back
-  { t: 16.1, z: 260, y: -640, blur: 1.7 }, //   "develops corners"
-  { t: 18.64, z: 160, y: -980, blur: 2.1 }, //  "it comes out"
-  { t: 20.32, z: 150, y: -1100, blur: 2.6 }, // "already a cube" - back to premise (loop)
+  { t: 0.0, z: 150, y: 120, blur: 2.6 }, //   wide establishing shot
+  { t: 2.84, z: 260, y: 60, blur: 2.0 }, //   "poop cubes?" - settle in
+  { t: 3.86, z: 380, y: 0, blur: 1.4 }, //    "Basically" - push toward the gut
+  { t: 10.52, z: 540, y: -90, blur: 0.7 }, //  "stiffer" - close on the colon
+  { t: 12.58, z: 500, y: -60, blur: 0.9 }, //  "squeeze" - hold close
+  { t: 14.58, z: 360, y: 30, blur: 1.3 }, //   "uneven sections" - ease back
+  { t: 16.1, z: 260, y: 80, blur: 1.7 }, //    "develops corners"
+  { t: 18.64, z: 160, y: 130, blur: 2.1 }, //  "it comes out"
+  { t: 20.32, z: 150, y: 120, blur: 2.6 }, //  "already a cube" - back to premise (loop)
 ];
 
 const cameraAt = (t: number): Cam & { blur: number } => {
@@ -103,11 +122,11 @@ const cameraAt = (t: number): Cam & { blur: number } => {
   const b = CAM_KEYS[i + 1];
   const u = easeInOutCubic(clamp01((t - a.t) / (b.t - a.t)));
 
-  // Interpolate SCALE in log space so the dolly feels even.
-  const kA = 1000 / (a.z - 0);
-  const kB = 1000 / (b.z - 0);
-  const k = Math.exp(Math.log(kA) + (Math.log(kB) - Math.log(kA)) * u);
-  const z = 1000 / k;
+  // Interpolate the camera Z in log space so the dolly feels even: a linear
+  // ramp in z would make the push accelerate at the end.
+  const z = Math.exp(
+    Math.log(a.z) + (Math.log(b.z) - Math.log(a.z)) * u,
+  );
 
   return {
     x: 0,
@@ -131,7 +150,9 @@ const Wombat: React.FC<{
   /** native pixel size of the source artwork */
   naturalWidth: number;
   naturalHeight: number;
-}> = ({ src, name, age, justSwapped, naturalWidth, naturalHeight }) => {
+  /** bounding box of the visible (opaque) artwork inside the source file */
+  visible: { x: number; y: number; w: number; h: number };
+}> = ({ src, name, age, justSwapped, naturalWidth, naturalHeight, visible }) => {
   const { fps } = useVideoConfig();
 
   // Swap pop: squash toward the feet then stretch back (damped).
@@ -154,13 +175,16 @@ const Wombat: React.FC<{
   const sx = pop * breathe;
   const sy = (2 - pop) * breathe;
 
-  // Normalise every artwork to the SAME world height so poses swap without
-  // a size jump, regardless of each file's native resolution (832..2352 px).
-  // 1000 keeps the head clear of the frame edge at the closest dolly (k=2.17).
-  const TARGET_WORLD_HEIGHT = 1000;
-  const fit = TARGET_WORLD_HEIGHT / naturalHeight;
+  // Normalise by the VISIBLE artwork, not the file size. The sources carry
+  // very different amounts of transparent padding (frame0 shows 55% of its
+  // height, beat2 shows 99%), so scaling by file height would make the
+  // character jump in size on every pose swap.
+  const TARGET_VISIBLE_HEIGHT = 640;
+  const fit = TARGET_VISIBLE_HEIGHT / visible.h;
   const worldW = naturalWidth * fit;
-  const worldH = TARGET_WORLD_HEIGHT;
+  const worldH = naturalHeight * fit;
+  // Where the visible artwork's feet sit inside the scaled image box.
+  const feetOffset = (visible.y + visible.h) * fit;
 
   return (
     <div
@@ -169,11 +193,16 @@ const Wombat: React.FC<{
         left: '50%',
         // Anchor by the FEET at the ground line so the character stands
         // on the floor instead of floating in the middle of the frame.
-        top: GROUND_Y,
+        top: GROUND_Y - feetOffset,
         width: worldW,
         height: worldH,
-        transform: `translate(calc(-50% + ${tremble}px), -100%) scale(${sx}, ${sy})`,
-        transformOrigin: '50% 100%',
+        // --k is the perspective scale of this layer (set by Layer).
+        // Scaling around the FEET keeps the character planted on the ground
+        // while it grows as the camera dollies in.
+        transform: `translate(calc(-50% + ${tremble}px), 0) scale(${sx}, ${sy}) scale(var(--k, 1))`,
+        // Origin at the visible FEET, not the bottom of the padded image box,
+        // so the character stays planted on the ground line.
+        transformOrigin: `50% ${feetOffset}px`,
       }}
     >
       <img
@@ -208,6 +237,7 @@ const LandPuff: React.FC<{ at: number }> = ({ at }) => {
   ];
 
   return (
+    // Inside the character Layer, so it inherits --k from there.
     <AbsoluteFill>
       {puffs.map((p, i) => {
         const u = clamp01((local - p.d) / 0.45);
@@ -219,7 +249,13 @@ const LandPuff: React.FC<{ at: number }> = ({ at }) => {
             key={i}
             width={1080}
             height={1920}
-            style={{ position: 'absolute', inset: 0 }}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              // Match the character's perspective scale.
+              transform: 'scale(var(--k, 1))',
+              transformOrigin: '540px 1520px',
+            }}
           >
             <circle
               cx={540 + p.x}
@@ -248,7 +284,8 @@ const Cube: React.FC<{ size: number }> = ({ size }) => {
 
   // It tumbles as it drops on "it comes out", then lands and settles.
   const fall = clamp01((t - 18.64) / 1.5);
-  const y = GROUND_Y - 130 - easeOutCubic(fall) * 520;
+  // Sits next to the wombat, on the ground line.
+  const y = GROUND_Y - 150 - easeOutCubic(fall) * 520;
   const rot = fall < 1 ? (1 - fall) * 18 : 0;
   const squash = t > 20.1 ? interpolate(t, [20.1, 20.32, 20.62], [1, 0.86, 1], {
     extrapolateLeft: 'clamp',
@@ -256,17 +293,17 @@ const Cube: React.FC<{ size: number }> = ({ size }) => {
   }) : 1;
 
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 200 200"
+    <div
       style={{
         position: 'absolute',
         left: '50%',
         top: y,
-        transform: `translate(-50%, -50%) rotate(${rot}deg) scale(${squash}, ${2 - squash})`,
+        width: size,
+        height: size,
+        transform: `translate(-50%, -50%) scale(var(--k, 1)) rotate(${rot}deg) scale(${squash}, ${2 - squash})`,
       }}
     >
+      <svg width="100%" height="100%" viewBox="0 0 200 200">
       {/* Cube body: flat brown fill, thick black outline */}
       <rect
         x="20"
@@ -306,7 +343,8 @@ const Cube: React.FC<{ size: number }> = ({ size }) => {
         strokeWidth="10"
         strokeLinecap="round"
       />
-    </svg>
+      </svg>
+    </div>
   );
 };
 
@@ -354,9 +392,10 @@ export const WombatShort: React.FC = () => {
             left: '50%',
             // Stand the colon on the ground line behind the character.
             top: GROUND_Y,
-            transform: 'translate(-50%, -100%)',
-            width: 1500,
-            height: 950,
+            transform: 'translate(-50%, -100%) scale(var(--k, 1))',
+            transformOrigin: '50% 100%',
+            width: 2000,
+            height: 1250,
             borderRadius: '340px 340px 60px 60px',
             background: '#F6C9A8',
             border: '12px solid #222222',
@@ -372,40 +411,14 @@ export const WombatShort: React.FC = () => {
               left: '50%',
               top: `${14 + i * 15}%`,
               transform: 'translateX(-50%)',
-              width: 1200 - i * 60,
-              height: 62,
+              width: 1620 - i * 80,
+              height: 84,
               borderRadius: 24,
               background: '#E8A97E',
               border: '9px solid #222222',
             }}
           />
         ))}
-      </Layer>
-
-      {/* Character layer */}
-      <Layer cam={cam} z={active.sprite.depth} minDepth={300}>
-        {/* Contact shadow */}
-        <div
-          style={{
-            position: 'absolute',
-            left: '50%',
-            top: GROUND_Y,
-            transform: 'translate(-50%, -50%)',
-            width: 560,
-            height: 76,
-            borderRadius: '50%',
-            background: 'rgba(72, 54, 42, 0.26)',
-            filter: 'blur(3px)',
-          }}
-        />
-        <Wombat
-          src={active.sprite.src}
-          name={active.name}
-          age={age}
-          justSwapped={justSwapped}
-          naturalWidth={active.sprite.naturalWidth}
-          naturalHeight={active.sprite.naturalHeight}
-        />
       </Layer>
 
       {/* Mid-ground ground band (flat colour, far band carries the horizon) */}
@@ -431,11 +444,37 @@ export const WombatShort: React.FC = () => {
         <div style={{ width: '100%', height: 190, background: '#B9A184' }} />
       </AbsoluteFill>
 
-      {/* Land puff when the cube drops */}
-      <LandPuff at={20.15} />
-
-      {/* The cube: drawn in code, drops into frame on "it's already a cube" */}
-      {t >= 18.64 && <Cube size={420} />}
+      {/* Character layer — drawn ON TOP of the ground bands */}
+      <Layer cam={cam} z={active.sprite.depth} minDepth={300}>
+        {/* Contact shadow */}
+        <div
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: GROUND_Y,
+            transform: 'translate(-50%, -50%) scale(var(--k, 1))',
+            transformOrigin: '50% 50%',
+            width: 420,
+            height: 58,
+            borderRadius: '50%',
+            background: 'rgba(72, 54, 42, 0.26)',
+            filter: 'blur(3px)',
+          }}
+        />
+        <Wombat
+          src={active.sprite.src}
+          name={active.name}
+          age={age}
+          justSwapped={justSwapped}
+          naturalWidth={active.sprite.naturalWidth}
+          naturalHeight={active.sprite.naturalHeight}
+          visible={active.sprite.visible}
+        />
+        {/* Land puff when the cube drops */}
+        <LandPuff at={20.15} />
+        {/* The cube: drawn in code, drops into frame on "it comes out" */}
+        {t >= 18.64 && <Cube size={420} />}
+      </Layer>
 
       {/* ---- Audio layers ---- */}
       {/* Voice: 0 dB, placed at 0.1s */}
