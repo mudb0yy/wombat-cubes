@@ -28,6 +28,10 @@ const Layer: React.FC<{
   const centerY = height / 2;
   const F = 1000;
 
+  // The camera sits IN FRONT of every layer: cam.z < layer.z.
+  // d = z - cam.z is the distance from the camera to this layer and must
+  // stay positive. k = F / d is the perspective scale (near layers grow
+  // faster than far ones, which is what creates real depth on a dolly).
   const d = z - cam.z;
   if (d < minDepth) return null;
 
@@ -61,22 +65,31 @@ const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
+/** Screen y of the ground line the character stands on (composition is 1920 tall). */
+const GROUND_Y = 1520;
+
 /* ------------------------------------------------------------------ */
 /* Camera path: wide premise -> push into the gut -> pull back out     */
 /* ------------------------------------------------------------------ */
 
 type CamKey = { t: number; z: number; y: number; blur: number };
 
+/**
+ * Camera Z must stay BELOW every layer depth so the layers are visible.
+ *   character  z = 1000
+ *   set piece  z = 2600
+ * Camera z therefore runs 0 .. 650.
+ */
 const CAM_KEYS: CamKey[] = [
-  { t: 0.0, z: 3200, y: -1400, blur: 2.6 }, //   wide establishing shot
-  { t: 2.84, z: 2400, y: -900, blur: 2.0 }, //   "poop cubes?" - settle in
-  { t: 3.86, z: 1900, y: -650, blur: 1.5 }, //   "Basically" - push toward the gut
-  { t: 10.52, z: 1350, y: -220, blur: 0.7 }, //  "stiffer" - close on the colon
-  { t: 12.58, z: 1450, y: -320, blur: 0.9 }, //  "squeeze" - hold close
-  { t: 14.58, z: 1750, y: -650, blur: 1.4 }, //  "uneven sections" - ease back
-  { t: 16.1, z: 2100, y: -950, blur: 1.8 }, //  "develops corners"
-  { t: 18.64, z: 2700, y: -1250, blur: 2.2 }, // "it comes out"
-  { t: 20.32, z: 3200, y: -1400, blur: 2.6 }, // "already a cube" - back to premise (loop)
+  { t: 0.0, z: 150, y: -1100, blur: 2.6 }, //   wide establishing shot
+  { t: 2.84, z: 260, y: -700, blur: 2.0 }, //   "poop cubes?" - settle in
+  { t: 3.86, z: 380, y: -450, blur: 1.4 }, //   "Basically" - push toward the gut
+  { t: 10.52, z: 540, y: -140, blur: 0.7 }, //  "stiffer" - close on the colon
+  { t: 12.58, z: 500, y: -200, blur: 0.9 }, //  "squeeze" - hold close
+  { t: 14.58, z: 360, y: -430, blur: 1.3 }, //  "uneven sections" - ease back
+  { t: 16.1, z: 260, y: -640, blur: 1.7 }, //   "develops corners"
+  { t: 18.64, z: 160, y: -980, blur: 2.1 }, //  "it comes out"
+  { t: 20.32, z: 150, y: -1100, blur: 2.6 }, // "already a cube" - back to premise (loop)
 ];
 
 const cameraAt = (t: number): Cam & { blur: number } => {
@@ -115,7 +128,10 @@ const Wombat: React.FC<{
   age: number;
   /** true when this pose was just swapped in (drives the squash pop) */
   justSwapped: boolean;
-}> = ({ src, name, age, justSwapped }) => {
+  /** native pixel size of the source artwork */
+  naturalWidth: number;
+  naturalHeight: number;
+}> = ({ src, name, age, justSwapped, naturalWidth, naturalHeight }) => {
   const { fps } = useVideoConfig();
 
   // Swap pop: squash toward the feet then stretch back (damped).
@@ -138,13 +154,25 @@ const Wombat: React.FC<{
   const sx = pop * breathe;
   const sy = (2 - pop) * breathe;
 
+  // Normalise every artwork to the SAME world height so poses swap without
+  // a size jump, regardless of each file's native resolution (832..2352 px).
+  // 1000 keeps the head clear of the frame edge at the closest dolly (k=2.17).
+  const TARGET_WORLD_HEIGHT = 1000;
+  const fit = TARGET_WORLD_HEIGHT / naturalHeight;
+  const worldW = naturalWidth * fit;
+  const worldH = TARGET_WORLD_HEIGHT;
+
   return (
     <div
       style={{
         position: 'absolute',
         left: '50%',
-        top: '50%',
-        transform: `translate(calc(-50% + ${tremble}px), -50%) scale(${sx}, ${sy})`,
+        // Anchor by the FEET at the ground line so the character stands
+        // on the floor instead of floating in the middle of the frame.
+        top: GROUND_Y,
+        width: worldW,
+        height: worldH,
+        transform: `translate(calc(-50% + ${tremble}px), -100%) scale(${sx}, ${sy})`,
         transformOrigin: '50% 100%',
       }}
     >
@@ -152,10 +180,8 @@ const Wombat: React.FC<{
         src={src}
         alt={name}
         style={{
-          width: 'auto',
-          height: 'auto',
-          maxWidth: '92%',
-          maxHeight: '78%',
+          width: '100%',
+          height: '100%',
           objectFit: 'contain',
           display: 'block',
         }}
@@ -187,7 +213,7 @@ const LandPuff: React.FC<{ at: number }> = ({ at }) => {
         const u = clamp01((local - p.d) / 0.45);
         if (u <= 0) return null;
         const r = p.r * (1 + u * 1.5);
-        const y = 980 - u * 70;
+        const y = GROUND_Y - 60 - u * 70;
         return (
           <svg
             key={i}
@@ -222,7 +248,7 @@ const Cube: React.FC<{ size: number }> = ({ size }) => {
 
   // It tumbles as it drops on "it comes out", then lands and settles.
   const fall = clamp01((t - 18.64) / 1.5);
-  const y = 980 - easeOutCubic(fall) * 520;
+  const y = GROUND_Y - 130 - easeOutCubic(fall) * 520;
   const rot = fall < 1 ? (1 - fall) * 18 : 0;
   const squash = t > 20.1 ? interpolate(t, [20.1, 20.32, 20.62], [1, 0.86, 1], {
     extrapolateLeft: 'clamp',
@@ -321,15 +347,16 @@ export const WombatShort: React.FC = () => {
       />
 
       {/* Far set piece: the colon cross-section behind everything */}
-      <Layer cam={cam} z={3000} blur={farBlur}>
+      <Layer cam={cam} z={2600} blur={farBlur}>
         <div
           style={{
             position: 'absolute',
             left: '50%',
-            top: '58%',
-            transform: 'translate(-50%, -50%)',
-            width: 1100,
-            height: 700,
+            // Stand the colon on the ground line behind the character.
+            top: GROUND_Y,
+            transform: 'translate(-50%, -100%)',
+            width: 1500,
+            height: 950,
             borderRadius: '340px 340px 60px 60px',
             background: '#F6C9A8',
             border: '12px solid #222222',
@@ -343,10 +370,10 @@ export const WombatShort: React.FC = () => {
             style={{
               position: 'absolute',
               left: '50%',
-              top: `${18 + i * 14}%`,
+              top: `${14 + i * 15}%`,
               transform: 'translateX(-50%)',
-              width: 860 - i * 40,
-              height: 46,
+              width: 1200 - i * 60,
+              height: 62,
               borderRadius: 24,
               background: '#E8A97E',
               border: '9px solid #222222',
@@ -362,10 +389,10 @@ export const WombatShort: React.FC = () => {
           style={{
             position: 'absolute',
             left: '50%',
-            top: '70%',
-            transform: 'translate(-50%, 0)',
-            width: 520,
-            height: 90,
+            top: GROUND_Y,
+            transform: 'translate(-50%, -50%)',
+            width: 560,
+            height: 76,
             borderRadius: '50%',
             background: 'rgba(72, 54, 42, 0.26)',
             filter: 'blur(3px)',
@@ -376,29 +403,32 @@ export const WombatShort: React.FC = () => {
           name={active.name}
           age={age}
           justSwapped={justSwapped}
+          naturalWidth={active.sprite.naturalWidth}
+          naturalHeight={active.sprite.naturalHeight}
         />
       </Layer>
 
       {/* Mid-ground ground band (flat colour, far band carries the horizon) */}
       <AbsoluteFill
         style={{
-          alignItems: 'flex-end',
-          justifyContent: 'flex-end',
+          alignItems: 'center',
+          justifyContent: 'flex-start',
         }}
       >
         <div
           style={{
             width: '100%',
-            height: 340,
+            height: 1920 - GROUND_Y,
             background: '#C9B79C',
             borderTop: '10px solid #222222',
+            marginTop: GROUND_Y,
           }}
         />
       </AbsoluteFill>
 
       {/* Foreground band */}
-      <AbsoluteFill style={{ alignItems: 'flex-end', justifyContent: 'flex-end' }}>
-        <div style={{ width: '100%', height: 200, background: '#B9A184' }} />
+      <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+        <div style={{ width: '100%', height: 190, background: '#B9A184' }} />
       </AbsoluteFill>
 
       {/* Land puff when the cube drops */}

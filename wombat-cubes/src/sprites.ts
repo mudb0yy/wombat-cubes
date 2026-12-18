@@ -3,7 +3,9 @@ import { staticFile } from 'remotion';
 
 // Hero: Full body, facing camera
 export const hero = {
-  src: staticFile('hero_wombat.png'),
+  src: staticFile('frame0_wombat_with_cube.png'),
+  naturalWidth: 2352,
+  naturalHeight: 3520,
   headRadius: 150,
   depth: 1000,
 };
@@ -11,6 +13,8 @@ export const hero = {
 // Beat 1: Curious shrug
 export const shrug = {
   src: staticFile('beat1_wombat_shrug.png'),
+  naturalWidth: 832,
+  naturalHeight: 1248,
   headRadius: 150,
   depth: 1000,
 };
@@ -18,6 +22,8 @@ export const shrug = {
 // Beat 2: Pointing at gut
 export const pointing = {
   src: staticFile('beat2_xray_colon.png'),
+  naturalWidth: 912,
+  naturalHeight: 1152,
   headRadius: 150,
   depth: 1000,
 };
@@ -25,13 +31,17 @@ export const pointing = {
 // Beat 3: Colon section 'squeezing'
 export const colonSqueeze = {
   src: staticFile('beat3_colon_squeeze.png'),
+  naturalWidth: 1024,
+  naturalHeight: 1024,
   headRadius: 150,
   depth: 1000,
 };
 
 // Beat 4: Stool with corners/eyes
 export const corneredStool = {
-  src: staticFile('beat4_cornered_stool.png'),
+  src: staticFile('beat5_final_cube.png'),
+  naturalWidth: 832,
+  naturalHeight: 1248,
   headRadius: 150,
   depth: 1000,
 };
@@ -39,6 +49,8 @@ export const corneredStool = {
 // Beat 5: Final cube + smile
 export const finalCube = {
   src: staticFile('beat5_final_cube.png'),
+  naturalWidth: 832,
+  naturalHeight: 1248,
   headRadius: 150,
   depth: 1000,
 };
