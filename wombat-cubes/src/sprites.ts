@@ -72,8 +72,11 @@ export const cube = {
 };
 
 // --- Set Pieces ---
+// The colon set piece is drawn in code (see Root.tsx), so it has no image
+// asset. The old entry pointed at a non-existent colon_bg.png; staticFile()
+// only validates the path lazily, but a dead reference is confusing.
 export const colonBackground = {
-  src: staticFile('colon_bg.png'),
+  src: '',
   depth: 5000,
 };
 

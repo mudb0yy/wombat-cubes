@@ -2,6 +2,7 @@ import React from 'react';
 import {
   AbsoluteFill,
   Audio,
+  Img,
   Sequence,
   staticFile,
   useCurrentFrame,
@@ -181,40 +182,60 @@ const Wombat: React.FC<{
   // character jump in size on every pose swap.
   const TARGET_VISIBLE_HEIGHT = 640;
   const fit = TARGET_VISIBLE_HEIGHT / visible.h;
-  const worldW = naturalWidth * fit;
-  const worldH = naturalHeight * fit;
-  // Where the visible artwork's feet sit inside the scaled image box.
-  const feetOffset = (visible.y + visible.h) * fit;
+  // The element IS the visible artwork: the <img> is sized to the visible
+  // bbox and pulled out of the full source with a negative offset.
+  const visW = visible.w * fit;
+  const visH = visible.h * fit;
+  // Full source scaled by the same factor (needed for the offset).
+  const offX = -visible.x * fit;
+  const offY = -visible.y * fit;
 
   return (
+    /* OUTER: positioned so its BOTTOM edge is exactly the ground line. */
     <div
       style={{
         position: 'absolute',
         left: '50%',
-        // Anchor by the FEET at the ground line so the character stands
-        // on the floor instead of floating in the middle of the frame.
-        top: GROUND_Y - feetOffset,
-        width: worldW,
-        height: worldH,
-        // --k is the perspective scale of this layer (set by Layer).
-        // Scaling around the FEET keeps the character planted on the ground
-        // while it grows as the camera dollies in.
-        transform: `translate(calc(-50% + ${tremble}px), 0) scale(${sx}, ${sy}) scale(var(--k, 1))`,
-        // Origin at the visible FEET, not the bottom of the padded image box,
-        // so the character stays planted on the ground line.
-        transformOrigin: `50% ${feetOffset}px`,
+        top: GROUND_Y,
+        width: visW,
+        height: visH,
+        transform: `translate(calc(-50% + ${tremble}px), -100%)`,
+        // No scaling here: this box is the character's footprint on the
+        // ground and must stay put while the camera dollies.
       }}
     >
-      <img
-        src={src}
-        alt={name}
+      {/* INNER: scaled about its own BOTTOM-CENTER, which is the feet.
+          The image inside is offset upward by the transparent padding below
+          the visible artwork, so the feet line up with the outer box. */}
+      <div
         style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'contain',
-          display: 'block',
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: visW,
+          height: visH,
+          transform: `scale(${sx}, ${sy}) scale(var(--k, 1))`,
+          transformOrigin: '50% 100%',
         }}
-      />
+      >
+        {/* Remotion's <Img> blocks the frame until the asset has decoded.
+            A raw <img> can be captured before it loads, which is what left
+            the artwork off screen in the previous renders. */}
+        <Img
+          src={src}
+          alt={name}
+          style={{
+            position: 'absolute',
+            left: offX,
+            top: offY,
+            width: naturalWidth * fit,
+            height: naturalHeight * fit,
+            maxWidth: 'none',
+            maxHeight: 'none',
+            display: 'block',
+          }}
+        />
+      </div>
     </div>
   );
 };
