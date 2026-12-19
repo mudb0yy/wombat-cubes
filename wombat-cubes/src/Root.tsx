@@ -37,10 +37,12 @@ const Layer: React.FC<{
   if (d < minDepth) return null;
 
   const k = F / d;
-  // Camera pan in WORLD units, converted to screen pixels by dividing by k,
-  // so a pan of 100 world units reads the same at every depth.
-  const tx = centerX - cam.x / k;
-  const ty = centerY - cam.y / k;
+  // Camera pan. The children are already positioned in SCREEN space (left:
+  // 50%, top: GROUND_Y), so the wrapper must NOT add centerX/centerY - that
+  // would shift the whole layer half a screen off the bottom-right and hide
+  // the character. The pan is just the negative of the camera offset.
+  const tx = -cam.x;
+  const ty = -cam.y;
 
   return (
     <AbsoluteFill style={{ filter: blur ? `blur(${blur}px)` : undefined }}>
@@ -60,7 +62,8 @@ const Layer: React.FC<{
           // around its own anchor point (feet for the character, its own
           // centre for props) instead of the whole world box being scaled.
           // Scaling the world box would drag the ground line off screen.
-          ['--k' as string]: k,
+          // String() so React emits a clean custom-property value.
+          ['--k' as string]: String(k),
         }}
       >
         {children}
@@ -95,21 +98,21 @@ type CamKey = { t: number; z: number; y: number; blur: number };
  *   set piece  z = 2600
  * Camera z therefore runs 0 .. 650.
  *
- * cam.y is a WORLD-space pan: the layer is shifted by cam.y / k pixels.
- * Negative values frame the upper part of the character, positive values
- * frame the ground. Keep it small (a few hundred world units) or the
- * subject leaves the frame.
+ * cam.y is a vertical pan in SCREEN pixels. The ground bands are drawn
+ * outside the camera Layer (screen-fixed), so any vertical pan would lift
+ * the character's feet off the ground line. The dolly (cam.z) already gives
+ * the push-in depth, so cam.y is kept at 0 to keep the character planted.
  */
 const CAM_KEYS: CamKey[] = [
-  { t: 0.0, z: 150, y: 120, blur: 2.6 }, //   wide establishing shot
-  { t: 2.84, z: 260, y: 60, blur: 2.0 }, //   "poop cubes?" - settle in
+  { t: 0.0, z: 150, y: 0, blur: 2.6 }, //   wide establishing shot
+  { t: 2.84, z: 260, y: 0, blur: 2.0 }, //   "poop cubes?" - settle in
   { t: 3.86, z: 380, y: 0, blur: 1.4 }, //    "Basically" - push toward the gut
-  { t: 10.52, z: 540, y: -90, blur: 0.7 }, //  "stiffer" - close on the colon
-  { t: 12.58, z: 500, y: -60, blur: 0.9 }, //  "squeeze" - hold close
-  { t: 14.58, z: 360, y: 30, blur: 1.3 }, //   "uneven sections" - ease back
-  { t: 16.1, z: 260, y: 80, blur: 1.7 }, //    "develops corners"
-  { t: 18.64, z: 160, y: 130, blur: 2.1 }, //  "it comes out"
-  { t: 20.32, z: 150, y: 120, blur: 2.6 }, //  "already a cube" - back to premise (loop)
+  { t: 10.52, z: 540, y: 0, blur: 0.7 }, //  "stiffer" - close on the colon
+  { t: 12.58, z: 500, y: 0, blur: 0.9 }, //  "squeeze" - hold close
+  { t: 14.58, z: 360, y: 0, blur: 1.3 }, //   "uneven sections" - ease back
+  { t: 16.1, z: 260, y: 0, blur: 1.7 }, //    "develops corners"
+  { t: 18.64, z: 160, y: 0, blur: 2.1 }, //  "it comes out"
+  { t: 20.32, z: 150, y: 0, blur: 2.6 }, //  "already a cube" - back to premise (loop)
 ];
 
 const cameraAt = (t: number): Cam & { blur: number } => {
