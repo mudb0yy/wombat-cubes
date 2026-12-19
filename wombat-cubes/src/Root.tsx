@@ -308,8 +308,13 @@ const Cube: React.FC<{ size: number }> = ({ size }) => {
 
   // It tumbles as it drops on "it comes out", then lands and settles.
   const fall = clamp01((t - 18.64) / 1.5);
-  // Sits next to the wombat, on the ground line.
-  const y = GROUND_Y - 150 - easeOutCubic(fall) * 520;
+  // Gravity drop: starts near the top of frame and accelerates down, landing
+  // with its base ON the ground line, centred in front of the wombat (this is
+  // where the LandPuff fires, x=540). The cube is 420px scaled by --k (~1.18),
+  // so half-height ~248; centre rests at GROUND_Y - 248 = 1272. The old formula
+  // (GROUND_Y - 150 - easeOutCubic*520) moved the cube UPWARD and left it
+  // floating at y=850, on top of the wombat's face.
+  const y = 200 + fall * fall * (1272 - 200);
   const rot = fall < 1 ? (1 - fall) * 18 : 0;
   const squash = t > 20.1 ? interpolate(t, [20.1, 20.32, 20.62], [1, 0.86, 1], {
     extrapolateLeft: 'clamp',
@@ -386,8 +391,12 @@ export const WombatShort: React.FC = () => {
   for (let i = 0; i < BEATS.length; i++) {
     if (t >= BEATS[i].at) activeIndex = i;
   }
-  // Map the beat to the artwork that should be on screen for it.
-  const artIndex = BEAT_ARTWORK[activeIndex] ?? 'hero';
+  // Map the beat to the artwork that should be on screen for it. The BEATS
+  // sheet carries an explicit `index` into BEAT_ARTWORK; the loop position is
+  // NOT the artwork index (the sheet has 8 rows but only 6 artworks, so rows 6
+  // and 7 — "it comes out" and "already a cube" — would fall off the end and
+  // silently revert to the hero thumbnail).
+  const artIndex = BEAT_ARTWORK[BEATS[activeIndex].index] ?? 'hero';
   const active =
     wombatLayers.find((l) => l.name === artIndex) ?? wombatLayers[0];
   const beatStart = BEATS[Math.min(activeIndex, BEATS.length - 1)].at;
