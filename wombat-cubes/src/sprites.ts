@@ -129,8 +129,9 @@ export const BEATS = [
   { at: 2.84, index: 1 }, //  "poop cubes?"      -> shrug at the cube
   { at: 3.86, index: 2 }, //  "Basically..."     -> x-ray reveal
   { at: 10.52, index: 3 }, // "stiffer"          -> stiff colon
-  { at: 12.58, index: 4 }, // "squeeze"          -> squeeze / stool
-  { at: 16.1, index: 5 }, //  "develops corners" -> the cube forms
+  { at: 12.58, index: 3 }, // "squeeze"          -> muscles squeeze the colon
+  { at: 14.58, index: 4 }, // "uneven sections"  -> stool with corners
+  { at: 16.1, index: 4 }, //  "develops corners" -> corners form
   { at: 18.64, index: 5 }, // "it comes out"     -> cube exits
   { at: 20.32, index: 5 }, // "already a cube"   -> payoff
 ];

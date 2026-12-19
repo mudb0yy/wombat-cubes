@@ -28,19 +28,21 @@ FOCAL = 1000                          # camera focal length (Root.tsx F)
 # Beat times, the artwork that must be on screen, and its visible-bbox aspect
 # (w/h) so we can place the character region. Aspects come from sprites.ts.
 #
-# Each sample time is placed ~0.55-0.62s AFTER its beat start so it lands past
+# Each sample time is placed ~0.5-0.6s AFTER its beat start so it lands past
 # the 0.35s "swap pop" (squash/stretch). Sampling mid-pop used to give false
 # negatives (corr 0.11-0.18) because the character is deliberately deformed;
-# ~0.6s later it has settled and correlates 0.92-0.97. The four beat5 samples
-# walk the whole final section: corneredStool (12.58), finalCube (16.1), the
-# cube-drop (18.64) and the landed-cube payoff (20.32). corneredStool and
-# finalCube share beat5_final_cube.png, so all four check the same file.
+# ~0.6s later it has settled and correlates 0.92-0.97. The beat5 samples walk
+# the final section: corneredStool from "uneven sections" (14.58), through
+# "develops corners" (16.1), the cube-drop (18.64) and the landed-cube payoff
+# (20.32). corneredStool and finalCube share beat5_final_cube.png. NOTE the
+# beat schedule keeps colonSqueeze on screen through "squeeze" (12.58) until
+# "uneven sections" (14.58), so no beat5 sample may land before ~14.93.
 BEATS = [
     (0.50, "frame0_wombat_with_cube.png", 2022 / 1951),
     (3.40, "beat1_wombat_shrug.png", 730 / 813),
     (4.40, "beat2_xray_colon.png", 880 / 1141),
     (11.10, "beat3_colon_squeeze.png", 1023 / 504),
-    (13.20, "beat5_final_cube.png", 773 / 793),
+    (15.10, "beat5_final_cube.png", 773 / 793),
     (16.70, "beat5_final_cube.png", 773 / 793),
     (19.20, "beat5_final_cube.png", 773 / 793),
     (20.90, "beat5_final_cube.png", 773 / 793),
